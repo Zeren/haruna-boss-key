@@ -76,7 +76,11 @@ When `bossKeyAction` is triggered:
 
 ## 4. Technical Design (Patch Scope)
 
-The patch (`patches/0001-Add-Boss-Key-action.patch`) modifies only the minimal set of upstream files:
+The repository maintains two clean, focused patches against upstream `v1.9.1`:
+
+### 4.1 Feature Patch (`patches/0001-Add-Boss-Key-action.patch`)
+
+Modifies only the minimal set of upstream files:
 
 1. `src/models/actionsmodel.h`
    - Declare `void bossKeyAction();` in `Q_SIGNALS`.
@@ -91,6 +95,10 @@ The patch (`patches/0001-Add-Boss-Key-action.patch`) modifies only the minimal s
 5. `src/qml/Menus/PlaybackMenu.qml` & `src/qml/Menus/Global/GlobalPlaybackMenu.qml`
    - Add a menu entry for `HarunaApp.actions.bossKeyAction`.
 
+### 4.2 KF6 6.24 Compatibility Patch (`patches/0002-Guard-KAboutData-setUrl-for-KF6-6.24.patch`)
+
+Upstream `v1.9.1` declares `KF6_MIN_VERSION 6.24.0` in `CMakeLists.txt`, yet calls `KAboutData::setUrl(KAboutData::Donation, ...)` in `src/application.cpp`, which was introduced in KCoreAddons `6.25.0`. This patch guards that single call with `#if KCOREADDONS_VERSION >= QT_VERSION_CHECK(6, 25, 0)` so `v1.9.1` compiles cleanly on both KF6 `6.24.0` (e.g., Ubuntu 26.04 LTS) and `6.25.0+`.
+
 ---
 
 ## 5. Repository Structure & Workflow
@@ -102,7 +110,8 @@ haruna-boss-key/
 ├── README.md                            # User guide, build & install instructions
 ├── SPEC.md                              # This specification (source of truth)
 ├── patches/
-│   └── 0001-Add-Boss-Key-action.patch   # git format-patch against KDE/haruna v1.9.1
+│   ├── 0001-Add-Boss-Key-action.patch                 # Boss Key feature patch against v1.9.1
+│   └── 0002-Guard-KAboutData-setUrl-for-KF6-6.24.patch # KF6 6.24.0 compatibility guard
 └── scripts/
     ├── build-and-install.sh             # Clones v1.9.1, applies patch, builds, installs to /usr/local
     └── uninstall.sh                     # Removes installed files using build/install_manifest.txt

@@ -68,7 +68,7 @@ Clone this repository and run the build script:
 
 What this script does:
 1. Clones `KDE/haruna` at tag `v1.9.1` into `upstream/haruna/` (gitignored).
-2. Verifies and applies `patches/0001-Add-Boss-Key-action.patch`.
+2. Verifies and applies all patches from `patches/` (the Boss Key feature patch + a small KF6 `6.24.0` compatibility guard for `KAboutData::setUrl`).
 3. Builds Haruna in `Release` mode inside `build/` (gitignored).
 4. Installs to `/usr/local` (`/usr/local/bin/haruna`).
 
@@ -133,7 +133,8 @@ git format-patch -1 -o ../../patches/
 ├── README.md                            # This file
 ├── SPEC.md                              # Engineering specification (source of truth)
 ├── patches/
-│   └── 0001-Add-Boss-Key-action.patch   # Git patch against KDE/haruna v1.9.1
+│   ├── 0001-Add-Boss-Key-action.patch                 # Boss Key patch against KDE/haruna v1.9.1
+│   └── 0002-Guard-KAboutData-setUrl-for-KF6-6.24.patch # Guard KAboutData::setUrl for KF6 6.24.0
 └── scripts/
     ├── build-and-install.sh             # Fetch, patch, build, and install
     └── uninstall.sh                     # Cleanly uninstall using install_manifest.txt

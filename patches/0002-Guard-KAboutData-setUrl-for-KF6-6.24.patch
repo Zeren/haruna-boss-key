@@ -1,0 +1,35 @@
+From 2dc677aaec31c7c37a015cc36f686d2b8c325794 Mon Sep 17 00:00:00 2001
+From: Jan Spacil <zeren.yuufana@gmail.com>
+Date: Fri, 1 Jan 2027 15:32:01 +0100
+Subject: [PATCH] Guard KAboutData::setUrl for KCoreAddons < 6.25
+
+Haruna v1.9.1 sets KF6_MIN_VERSION to 6.24.0 in CMakeLists.txt, but KAboutData::setUrl(KAboutData::Donation, ...) requires KCoreAddons >= 6.25.0. Guard the call with KCOREADDONS_VERSION so v1.9.1 compiles cleanly against KF6 6.24.0 (e.g. Ubuntu 26.04 LTS).
+---
+ src/application.cpp | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/src/application.cpp b/src/application.cpp
+index 772ba45..acbf696 100644
+--- a/src/application.cpp
++++ b/src/application.cpp
+@@ -31,6 +31,7 @@
+ #include <KFileItem>
+ #include <KLocalizedString>
+ #include <KWindowSystem>
++#include <kcoreaddons_version.h>
+ 
+ #include "audiosettings.h"
+ #include "generalsettings.h"
+@@ -188,7 +189,9 @@ void Application::setupAboutData()
+     m_aboutData.setHomepage(u"https://haruna.kde.org"_s);
+     m_aboutData.setBugAddress(u"https://bugs.kde.org/enter_bug.cgi?product=Haruna"_s.toUtf8());
+     m_aboutData.setDesktopFileName(u"org.kde.haruna"_s);
++#if KCOREADDONS_VERSION >= QT_VERSION_CHECK(6, 25, 0)
+     m_aboutData.setUrl(KAboutData::Donation, u"https://github.com/sponsors/g-fb"_s);
++#endif
+ 
+     m_aboutData.addAuthor(i18nc("@info:credit", "George Florea Bănuș"),
+                           i18nc("@info:credit", "Developer"),
+-- 
+2.53.0
+
