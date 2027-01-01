@@ -1,0 +1,137 @@
+From b3a1509a0f73163f98ded9b9b1801bf239804d4b Mon Sep 17 00:00:00 2001
+From: Jan Spacil <zeren.yuufana@gmail.com>
+Date: Fri, 1 Jan 2027 15:23:52 +0100
+Subject: [PATCH] Add Boss Key action (pause and minimize)
+
+Adds a native Boss Key action (default shortcut: B) that immediately pauses playback and minimizes the main window without auto-resuming when restored, even if 'Pause while minimized' is enabled.
+---
+ src/models/actionsmodel.cpp                 |  8 ++++++++
+ src/models/actionsmodel.h                   |  1 +
+ src/qml/Actions.qml                         |  5 +++++
+ src/qml/Main.qml                            | 11 ++++++++++-
+ src/qml/Menus/Global/GlobalPlaybackMenu.qml |  6 ++++++
+ src/qml/Menus/PlaybackMenu.qml              |  1 +
+ 6 files changed, 31 insertions(+), 1 deletion(-)
+
+diff --git a/src/models/actionsmodel.cpp b/src/models/actionsmodel.cpp
+index 82ce193..e0b5fce 100644
+--- a/src/models/actionsmodel.cpp
++++ b/src/models/actionsmodel.cpp
+@@ -68,6 +68,14 @@ ActionsModel::ActionsModel(QObject *parent)
+     action.description = QString{};
+     m_actions << action;
+ 
++    action.name = u"bossKeyAction"_s;
++    action.text = i18nc("@action", "Boss Key");
++    action.iconName = u"window-minimize"_s;
++    action.defaultShortcut = Qt::Key_B;
++    action.shortcut = getShortcut(action.name, action.defaultShortcut);
++    action.description = i18nc("@action", "Pause playback and minimize the window");
++    m_actions << action;
++
+     action.name = u"configureAction"_s;
+     action.text = i18nc("@action", "Settings");
+     action.iconName = u"configure"_s;
+diff --git a/src/models/actionsmodel.h b/src/models/actionsmodel.h
+index 651be46..10e026a 100644
+--- a/src/models/actionsmodel.h
++++ b/src/models/actionsmodel.h
+@@ -85,6 +85,7 @@ Q_SIGNALS:
+     void sponsorAction();
+     void audioCycleUpAction();
+     void audioCycleDownAction();
++    void bossKeyAction();
+     void configureAction();
+     void configureGeneralAction();
+     void configureOsdAction();
+diff --git a/src/qml/Actions.qml b/src/qml/Actions.qml
+index ddc2979..6484fd0 100644
+--- a/src/qml/Actions.qml
++++ b/src/qml/Actions.qml
+@@ -92,6 +92,11 @@ Item {
+             root.m_mpv.setPreviousTrack(MpvItem.TrackType.Audio)
+         }
+ 
++        function onBossKeyAction() {
++            const mainWindow = root.Window.window as Main
++            mainWindow.bossKey()
++        }
++
+         function onConfigureAction() {
+             root.openSettingsWindow(SettingsWindow.Page.None)
+         }
+diff --git a/src/qml/Main.qml b/src/qml/Main.qml
+index d6881cb..01223cd 100644
+--- a/src/qml/Main.qml
++++ b/src/qml/Main.qml
+@@ -25,6 +25,7 @@ ApplicationWindow {
+     id: appWindow
+ 
+     property bool containsMouse: false
++    property bool bossKeyTriggered: false
+     property int previousVisibility: Window.Windowed
+     property Kirigami.InlineMessage errorBox: null
+     property var acceptedSubtitleTypes: ["application/x-subrip", "text/x-ssa", "text/x-microdvd"]
+@@ -70,6 +71,13 @@ ApplicationWindow {
+         }
+     }
+ 
++    function bossKey() : void {
++        bossKeyTriggered = true
++        mpv.preMinimizePlaybackState = MpvVideo.PlaybackState.Paused
++        mpv.pause = true
++        appWindow.showMinimized()
++    }
++
+     function resizeWindow() : void {
+         if (SystemUtils.isPlatformWayland() || !GeneralSettings.resizeWindowToVideo || isFullScreen()) {
+             return
+@@ -107,7 +115,7 @@ ApplicationWindow {
+     onVisibilityChanged: function(visibility) {
+         if (PlaybackSettings.pauseWhileMinimized) {
+             if (visibility === Window.Minimized) {
+-                if (mpv.pause) {
++                if (bossKeyTriggered || mpv.pause) {
+                     mpv.preMinimizePlaybackState = MpvVideo.PlaybackState.Paused
+                 } else {
+                     mpv.preMinimizePlaybackState = MpvVideo.PlaybackState.Playing
+@@ -121,6 +129,7 @@ ApplicationWindow {
+                 }
+             }
+         }
++        bossKeyTriggered = false
+ 
+         // used to restore window state, when exiting fullscreen,
+         // to the one it had before going fullscreen
+diff --git a/src/qml/Menus/Global/GlobalPlaybackMenu.qml b/src/qml/Menus/Global/GlobalPlaybackMenu.qml
+index 70c1a6e..eeb04ee 100644
+--- a/src/qml/Menus/Global/GlobalPlaybackMenu.qml
++++ b/src/qml/Menus/Global/GlobalPlaybackMenu.qml
+@@ -27,6 +27,12 @@ Labs.Menu {
+         onTriggered: HarunaApp.actions.stopAction.trigger()
+     }
+ 
++    Labs.MenuItem {
++        icon.name: HarunaApp.actions.bossKeyAction.icon.name
++        text: HarunaApp.actions.bossKeyAction.text
++        onTriggered: HarunaApp.actions.bossKeyAction.trigger()
++    }
++
+     Labs.MenuItem {
+         icon.name: HarunaApp.actions.playNextAction.icon.name
+         text: HarunaApp.actions.playNextAction.text
+diff --git a/src/qml/Menus/PlaybackMenu.qml b/src/qml/Menus/PlaybackMenu.qml
+index 7742578..193b6e8 100644
+--- a/src/qml/Menus/PlaybackMenu.qml
++++ b/src/qml/Menus/PlaybackMenu.qml
+@@ -17,6 +17,7 @@ Menu {
+ 
+     MenuItem { action: HarunaApp.actions.playPauseAction }
+     MenuItem { action: HarunaApp.actions.stopAction }
++    MenuItem { action: HarunaApp.actions.bossKeyAction }
+     MenuItem { action: HarunaApp.actions.playNextAction }
+     MenuItem { action: HarunaApp.actions.playPreviousAction }
+ 
+-- 
+2.53.0
+

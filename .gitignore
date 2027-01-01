@@ -1,0 +1,10 @@
+# Local upstream checkout and CMake build artifacts
+upstream/
+build/
+
+# Editor / OS junk
+.DS_Store
+*.swp
+*~
+.vscode/
+.idea/
